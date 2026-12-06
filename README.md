@@ -3,7 +3,8 @@
 * **Student Name:** Nurul Suhaila Binti Anissufian
 * **Student ID:** 52215125568
 * **Class:** L01-B01
-* **Course:** Computer System Security
+* **Lab:** Lab W5:  Active Footprinting Activity 
+* **Course:** Bachelor in Cybersecurity
 * **Assessment Date & Time:** 24 November 2026, ~23:11 – 23:15 +08
 
 ---
