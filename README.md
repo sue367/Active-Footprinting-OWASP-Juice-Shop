@@ -19,7 +19,7 @@ This report documents an authorized active footprinting and service enumeration 
 | **Target Application** | OWASP Juice Shop (`http://localhost:3000`) |
 | **Attacker Host** | Kali Linux Virtual Machine (`10.0.2.15/24` on `eth0`, loopback `127.0.0.1`) |
 | **Assessment Window** | 24 November 2026, ~23:11 – 23:15 +08 |
-| **Testing Scope** | Authorized web service reconnaissance only; zero exploitation or disruption |
+| **Testing Scope** | Authorized web service reconnaissance only (curl, whatweb, gobuster, nikto); zero exploitation or disruption |
 
 ---
 
@@ -66,3 +66,39 @@ A targeted Nmap version scan was executed against localhost on TCP port 3000 to 
 serves the OWASP Juice Shop web application rather than a PPP service.<br>
 • What It Cannot Establish: Automated service fingerprinting did not cleanly identify the service (1 service unrecognized despite returning data), showing that summary service labels alone cannot be treated as conclusive proof of service type or security vulnerabilities.
 
+## 5.`robots.txt` Discovery (`curl -i`)
+Requesting `/robots.txt` via `curl -i http://localhost:3000/robots.txt` retrieves the crawler rules file and HTTP headers directly from the web server to identify restricted or interesting paths.
+
+![Check robots.txt via curl](Screenshot%202026-12-06%20095719.png)
+ 
+- The server returns `HTTP/1.1 200 OK` (`Content-Type: text/plain; charset=utf-8`) with `User-agent: *` and `Disallow: /ftp`.<br>
+- The `Disallow: /ftp` rule highlights `/ftp` as a path excluded from crawlers that merits further web review.
+
+## 6. Web Technology Fingerprinting (`whatweb -v`)
+Running `whatweb -v http://localhost:3000` sends active HTTP probes to detect web technologies, page title, script types, and HTTP headers returned by the target application.
+
+![Web Technology Fingerprinting with whatweb](Screenshot%202026-12-06%20095757.png)
+  
+- WhatWeb reports `Status : 200 OK` and `Title : OWASP Juice Shop`, with `IP` and `Country` showing `<Unknown>` since the application is hosted locally.<br>
+- Detected elements include `HTML5`, `Script[module]`, `X-Frame-Options[SAMEORIGIN]`, and `UncommonHeaders` (`access-control-allow-origin`, `x-content-type-options`, `feature-policy`, `x-recruiting`).
+
+## 7. Web Directory Enumeration (`gobuster dir`)
+Running `gobuster dir -u http://localhost:3000 -w /usr/share/wordlists/dirb/common.txt -t 20` actively tests common path names from a wordlist against the target web server to discover valid endpoints.
+
+![Directory Enumeration with gobuster](Screenshot%202026-12-06%20095818.png)
+ 
+- Gobuster identifies wildcard/SPA catch-all behavior because a non-existent path (`/4a29e3f5-bede-429c-b08f-a4c124c21c76`) returns `200` with `Length: 9831`.<br>
+- Because non-existent routes return `200` (`Length: 9831`), Gobuster stops and prompts to exclude the wildcard length/status code or enable wildcard handling so real distinct endpoints can be separated from fallback responses.
+
+## 8. Web Server Vulnerability & Misconfiguration Scan (`nikto`)
+Running `nikto -h http://localhost:3000 -maxtime 60s` performs an active scan against port `3000` within a 60-second limit to inspect headers, configuration traits, and exposed paths.
+
+![Nikto Scan Start and Header Findings on Port 3000](screenshots/Screenshot%202026-12-06%20100131.png)
+
+![Nikto Scan Summary and 60s Timeout Output](screenshots/Screenshot%202026-12-06%20100144.png)
+
+- Nikto reports `75 item(s)` on `127.0.0.1:3000` (`Server: No banner retrieved`), noting `access-control-allow-origin: *`, `x-recruiting: /#/jobs`, and the `/ftp/` entry in `/robots.txt`.<br>
+- Many backup, archive, and certificate paths (such as `/backup.war`, `/127.0.0.1.tar.lzma`, `/dump.tar.lzma`, `/dump.jks`, `/site.cer` under `CWE-530`) are flagged due to the SPA `200` fallback response, and the scan terminates after reaching the `60`-second maximum execution time.
+
+## Conclusion
+Active web footprinting activities were carried out on a single target, OWASP Juice Shop (`http://localhost:3000`), using `curl`, `nmap`, `whatweb`, `gobuster`, and `nikto`. Together, these checks confirmed the application is running on port `3000`, exposed headers like `Access-Control-Allow-Origin: *` and `X-Recruiting: /#/jobs`, pointed to `/ftp` in `robots.txt`, and showed how Single Page Application (SPA) `200` fallback responses (`9831` bytes) can create false positives during path and server scans. Overall, using several focused web tools on one target gives a clearer picture of what is exposed and helps separate real findings from default app responses.
