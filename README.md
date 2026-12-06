@@ -93,9 +93,9 @@ Running `gobuster dir -u http://localhost:3000 -w /usr/share/wordlists/dirb/comm
 ## 8. Web Server Vulnerability & Misconfiguration Scan (`nikto`)
 Running `nikto -h http://localhost:3000 -maxtime 60s` performs an active scan against port `3000` within a 60-second limit to inspect headers, configuration traits, and exposed paths.
 
-![Nikto Scan Start and Header Findings on Port 3000](screenshots/Screenshot%202026-12-06%20100131.png)
+![Nikto Scan Start and Header Findings on Port 3000](Screenshot%202026-12-06%20100131.png)
 
-![Nikto Scan Summary and 60s Timeout Output](screenshots/Screenshot%202026-12-06%20100144.png)
+![Nikto Scan Summary and 60s Timeout Output](Screenshot%202026-12-06%20100144.png)
 
 - Nikto reports `75 item(s)` on `127.0.0.1:3000` (`Server: No banner retrieved`), noting `access-control-allow-origin: *`, `x-recruiting: /#/jobs`, and the `/ftp/` entry in `/robots.txt`.<br>
 - Many backup, archive, and certificate paths (such as `/backup.war`, `/127.0.0.1.tar.lzma`, `/dump.tar.lzma`, `/dump.jks`, `/site.cer` under `CWE-530`) are flagged due to the SPA `200` fallback response, and the scan terminates after reaching the `60`-second maximum execution time.
